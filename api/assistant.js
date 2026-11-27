@@ -22,8 +22,42 @@ module.exports=async function(req,res){
  const quota=await fetch(URL+'/rest/v1/rpc/reserve_planner_ai',{method:'POST',headers,body:JSON.stringify({amount:reservation}),signal:AbortSignal.timeout(10000)});
  if(!quota.ok)return send(503,{error:'Spending safeguard not configured. No AI call made.'});
  const q=await quota.json();if(!q?.allowed)return send(429,{error:'Your daily or trial AI allowance has been reached. Your normal planner still works.'});
- const upstream=await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model,instructions,input,store:false,reasoning:{effort:'low'},max_output_tokens:1600,text:{format:{type:'json_object'}}}),signal:AbortSignal.timeout(45000)});
- if(!upstream.ok)return send(502,{error:'AI request failed ('+upstream.status+'). Check API credit, key permissions and model access. No planner changes made.'});
+ const upstream=await fetch('https://api.openai.com/v1/responses',{
+   method:'POST',
+   headers:{
+     Authorization:'Bearer '+key,
+     'Content-Type':'application/json'
+   },
+   body:JSON.stringify({
+     model,
+     instructions,
+     input:'Return a JSON object as instructed. Planner context and request:\n'+input,
+     store:false,
+     reasoning:{effort:'low'},
+     max_output_tokens:1600,
+     text:{format:{type:'json_object'}}
+   }),
+   signal:AbortSignal.timeout(45000)
+ });
+
+ if(!upstream.ok){
+   const detail=await upstream.json().catch(()=>({}));
+   const err=detail.error||{};
+   const safe=v=>typeof v==='string'&&/^[a-zA-Z0-9_.\[\]-]{1,100}$/.test(v)?v:'unknown';
+   const diagnostic={
+     status:upstream.status,
+     code:safe(err.code),
+     type:safe(err.type),
+     param:safe(err.param)
+   };
+   console.error('OpenAI request failed',diagnostic);
+   return send(502,{
+     error:'AI error '+upstream.status+
+     ' | Code: '+diagnostic.code+
+     ' | Parameter: '+diagnostic.param+
+     '. No planner changes made.'
+   });
+ }
  const result=await upstream.json(); if(result.status!=='completed')return send(502,{error:'AI response was incomplete. Try a smaller request.'});
  const raw=(result.output||[]).flatMap(x=>x.content||[]).filter(x=>x.type==='output_text').map(x=>x.text).join('');
  const parsed=JSON.parse(raw); if(typeof parsed.reply!=='string'||!Array.isArray(parsed.actions)||parsed.actions.length>20)return send(502,{error:'Invalid AI response. Nothing changed.'});
