@@ -9,7 +9,7 @@ module.exports=async function(req,res){
  try{
  const {url:URL,headers}=await authorize(req);
  let b=req.body;if(typeof b==='string')b=JSON.parse(b);if(!b||typeof b.message!=='string'||!b.message.trim()||b.message.length>4000||!b.context||typeof b.context!=='object')return send(400,{error:'Invalid message.'});
- const input=JSON.stringify({date:b.date,history:b.history,planner:b.context,request:b.message});
+ const input='Return a JSON object.\n'+JSON.stringify({date:b.date,history:b.history,planner:b.context,request:b.message});
  if(Buffer.byteLength(input,'utf8')>15000)return send(413,{error:'Conversation context is too large. Start a fresh chat or select a smaller project.'});
  const pic=b.attachment;
  const images=pic===undefined?[]:(Array.isArray(pic)?pic:[pic]);
