@@ -16,7 +16,7 @@ module.exports=async function(req,res){
  if(pic!==undefined && (!images.length||images.length>6||images.some(x=>typeof x!=='string')||
     images.reduce((n,x)=>n+x.length,0)>2800000||images.some(x=>!/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]*={0,2}$/.test(x))))
    return send(400,{error:'Choose a supported image or up to six PDF pages.'});
- const deep=b.deep===true, model=(pic||deep)?'gpt-4.1-mini':'gpt-4.1-nano';
+ const deep=b.deep===true, model=(pic||deep)?'gpt-4.1-mini':'gpt-5-nano';
  // Reserve conservative worst-case allowance before every upstream call. Never retry automatically.
  const reservation=(pic||deep)?30000:3000;
  const quota=await fetch(URL+'/rest/v1/rpc/reserve_planner_ai',{method:'POST',headers,body:JSON.stringify({amount:reservation}),signal:AbortSignal.timeout(10000)});
