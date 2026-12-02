@@ -94,9 +94,35 @@ const normalize5=s=>s.split('/').map(p=>p.trim()).join('/');
 function createPath5(obj,space,path){if(!validPath5(path)||!spaces5.includes(space))throw Error('Invalid project');obj.projectsV5??=[];let parts=normalize5(path).split('/');for(let i=1;i<=parts.length;i++){let p=parts.slice(0,i).join('/');if(!obj.projectsV5.some(x=>x.space===space&&x.path===p))obj.projectsV5.push({space,path:p});}}
 function changeScope5(s){if(sending5||pending5||preparingFile||s===scope5)return;attachedPage=null;if(tab==='Assistant'&&draft5.trim()&&!confirm('Switch space and discard the unsent draft?'))return;if(tab==='Assistant')draft5='';scope5=s;render()}
 function scopeButtons5(){return `<div class="subnav">${['All','Personal','Work'].map(s=>`<button ${sending5||pending5?'disabled':''} class="${scope5===s?'primary':''}" onclick="changeScope5('${s}')">${s==='All'?'Everything':s}</button>`).join('')}</div>`}
-function newProject5(){let sp=scope5==='Work'?'Work':'Personal';let p=prompt('Project or nested list name (use / between levels)');if(p===null)return;try{createPath5(data,sp,p);save('Created '+sp+' project: '+p)}catch(e){alert(e.message)}}
-function addTaskIn5(s,p){edit(null);$('area').value=s;$('space5').value=s;$('project5').value=p;}
-function projectView5(){let items=projects5().filter(p=>scope5==='All'||p.space===scope5);let h=scopeButtons5()+`<div class="card"><h2>Your projects</h2><button onclick="newProject5()">+ New project or list</button><p class="muted">Use the assistant to create and organise nested lists.</p></div>`;for(let s of spaces5.filter(s=>scope5==='All'||s===scope5)){h+=`<h2>${s}</h2>`;let tasks=sorted().filter(t=>spaceOf5(t)===s),ps=[...new Set([...items.filter(p=>p.space===s).map(p=>p.path),...tasks.map(pathOf5).filter(Boolean)])].sort();h+=`<details class="card" open><summary>General to-do list · ${tasks.filter(t=>!pathOf5(t)&&!t.done).length} open</summary>${groupTasks6(tasks.filter(t=>!pathOf5(t)))||'<p class="muted">No tasks yet.</p>'}</details>`;for(let p of ps){let ts=tasks.filter(t=>pathOf5(t)===p);h+=`<details class="card" style="margin-left:${Math.min(36,(p.split('/').length-1)*12)}px"><summary>${esc(p)} · ${ts.filter(t=>!t.done).length} open</summary>${groupTasks6(ts)||'<p class="muted">Empty list</p>'}</details>`;}}return h;}
+let openedProject = null;
+function projectPaths(space) {
+  return [...new Set([
+    ...projects5().filter(p => p.space === space).map(p => p.path),
+    ...data.tasks.filter(t => spaceOf5(t) === space).map(pathOf5)
+  ].filter(Boolean))].sort();
+}
+function setProjectChoices(space, selected = '') {
+  const paths = projectPaths(space);
+  const picker = $('projectChoice');
+  picker.innerHTML = '<option value="">General to-do list</option>' +
+    paths.map(p => '<option value="path:'+esc(p)+'">'+esc(p)+'</option>').join('') +
+    '<option value="new">+ New project or list…</option>';
+  picker.value = selected ? 'path:' + selected : '';
+  picker.onchange();
+}
+$('projectChoice').onchange = () => {
+  const choice = $('projectChoice').value;
+  $('project5').value = choice.startsWith('path:') ? choice.slice(5) : '';
+  $('project5').hidden = $('newProjectLabel').hidden = choice !== 'new';
+  $('project5').required = choice === 'new';
+};
+$('space5').onchange = () => setProjectChoices($('space5').value);
+function projectTaskButton(space, path) {
+  return `<button type="button" data-space="${esc(space)}" data-path="${esc(path)}" onclick="addTaskIn5(this.dataset.space,this.dataset.path)">+ Add task</button>`;
+}
+function newProject5(){let sp=scope5==='Work'?'Work':'Personal';let p=prompt('Project or nested list name (use / between levels)');if(p===null)return;try{createPath5(data,sp,p);openedProject={space:sp,path:normalize5(p)};save('Created '+sp+' project: '+p)}catch(e){alert(e.message)}}
+function addTaskIn5(s,p){edit(null);$('area').value=s;$('space5').value=s;setProjectChoices(s,p);}
+function projectView5(){let items=projects5().filter(p=>scope5==='All'||p.space===scope5);let h=scopeButtons5()+`<div class="card"><h2>Your projects</h2><button onclick="newProject5()">+ New project or list</button><p class="muted">Open a list to add or edit its tasks.</p></div>`;for(let s of spaces5.filter(s=>scope5==='All'||s===scope5)){h+=`<h2>${s}</h2>`;let tasks=sorted().filter(t=>spaceOf5(t)===s),ps=[...new Set([...items.filter(p=>p.space===s).map(p=>p.path),...tasks.map(pathOf5).filter(Boolean)])].sort();h+=`<details class="card" open><summary>General to-do list · ${tasks.filter(t=>!pathOf5(t)&&!t.done).length} open</summary>${projectTaskButton(s,'')}${groupTasks6(tasks.filter(t=>!pathOf5(t)))||'<p class="muted">No tasks yet.</p>'}</details>`;for(let p of ps){let ts=tasks.filter(t=>pathOf5(t)===p);h+=`<details class="card" ${openedProject?.space===s&&openedProject.path===p?'open':''} style="margin-left:${Math.min(36,(p.split('/').length-1)*12)}px"><summary>${esc(p)} · ${ts.filter(t=>!t.done).length} open</summary>${projectTaskButton(s,p)}${groupTasks6(ts)||'<p class="muted">Empty list</p>'}</details>`;}}return h;}
 function taskContext5(limit=10500){let all=sorted().filter(visible5),t=all.slice(0,100).map(x=>({id:x.id,title:x.title,area:x.area,space:spaceOf5(x),project:pathOf5(x),due:x.due,actionDate:x.actionDate||'',priority:x.priority,done:x.done,notes:String(x.notes||'').slice(0,180)}));let sheets={};if(scope5!=='Work')for(let [k,r] of Object.entries(data.sheets)){sheets[k]=r.slice(0,25).map((row,i)=>(k==='Events Calendar'&&i&&!visibleEvent7(r,row)?[]:row).map(v=>typeof v==='string'?v.slice(0,180):v));}let c={scope:scope5,tasks:t,projects:projects5().filter(p=>scope5==='All'||p.space===scope5).slice(0,80),sheets,truncated:all.length>t.length||Object.entries(data.sheets).some(([k,r])=>scope5!=='Work'&&r.length>25)};const bytes=x=>new TextEncoder().encode(JSON.stringify(x)).length;while(bytes(c)>limit){let k=Object.keys(c.sheets).sort((a,b)=>c.sheets[b].length-c.sheets[a].length)[0];if(k&&c.sheets[k].length>1)c.sheets[k].pop();else if(c.tasks.length)c.tasks.pop();else if(c.projects.length)c.projects.pop();else break;c.truncated=true;}return c;}
 function eventSpaceColumn7(rows,space){
  const head=rows[0];let col=head.indexOf('Space');
@@ -206,7 +232,7 @@ render=function(){let old=$('chatFeed51'),oldTop=old?.scrollTop||0,wasNear=!old|
 if(scopeChanged){chatLimit51=30;chatOptions51=false;}document.body.classList.toggle('assistant-open',tab==='Assistant');if(tab!=='Assistant')document.body.classList.remove('keyboard-open');render4();$('nav').innerHTML=['Today','Ahead','Assistant','Projects','More'].map(t=>`<button class="${(tab===t||(t==='More'&&['Budgets','Hosting','Wish lists','History','Tasks'].includes(tab)))?'active':''}" onclick="setTab('${t}')">${t==='Ahead'?'Planning ahead':t}</button>`).join('');
 if(tab==='Assistant'){$('view').innerHTML=assistantView5();let f=$('chatFeed51');f.dataset.count=String(chatMessages51().length)+(sending5?'s':'')+(pending5?'p':'');f.addEventListener('scroll',updateJump51,{passive:true});renderedScope51=scope5+'|'+current52().id;resizeDraft51();viewport51();if(scopeChanged||!old||wasNear||oldCount!==f.dataset.count&&sending5)latest51();else{f.scrollTop=oldTop;updateJump51();}}
 saveView52();if(tab==='Projects')$('view').innerHTML=projectView5();if(tab==='More')$('view').insertAdjacentHTML('beforeend','<p><button onclick="setTab(\'Tasks\')">All tasks / search</button></p><p><button onclick="openProfile52()">My profile & memory</button></p><p><button onclick="backup()">Download JSON backup</button></p>');};
-const edit4=edit;edit=function(id){edit4(id);let t=data.tasks.find(x=>x.id===id);$('space5').value=t?spaceOf5(t):scope5==='Work'?'Work':'Personal';$('project5').value=t?pathOf5(t):'';};
+const edit4=edit;edit=function(id){edit4(id);let t=data.tasks.find(x=>x.id===id);$('space5').value=t?spaceOf5(t):scope5==='Work'?'Work':'Personal';setProjectChoices($('space5').value,t?pathOf5(t):'');};
 const logout4=logoutCloud;logoutCloud=async function(){if(busy||sending5){alert('Please wait for the current request to finish, then sign out.');return;}pending5=null;undo5=null;draft5='';await logout4();render();};
 
 function groupTasks6(ts){let open=ts.filter(t=>!t.done),done=ts.filter(t=>t.done);return open.map(card).join('')+(done.length?`<details class="done6"><summary>Completed (${done.length})</summary>${done.map(card).join('')}</details>`:'');}
@@ -219,7 +245,7 @@ $('edit').onsubmit=e=>{
  if(project&&!validPath5(project)){alert('Invalid project path');return;}
  const task=editing?data.tasks.find(t=>t.id===editing):{id:crypto.randomUUID(),done:false};
  for(const key of ['title','notes','area','due','actionDate','priority'])task[key]=$(key).value.trim();
- task.space=$('space5').value;task.project=project;
+ task.space=$('space5').value;task.project=project?normalize5(project):'';openedProject={space:task.space,path:task.project};
  if(project)createPath5(data,task.space,project);
  if(!editing)data.tasks.push(task);
  $('editor').close();save((editing?'Edited: ':'Added: ')+task.title);
