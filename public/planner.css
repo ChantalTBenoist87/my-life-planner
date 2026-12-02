@@ -1,0 +1,27 @@
+:root{--forest:#244d40;--paper:#f7f5ef;--ink:#263b32}
+body{color:var(--ink);font-family:Inter,system-ui,sans-serif}
+main>h1,.welcome6 h1,.hero6 h2{font-family:Georgia,serif;font-weight:500;letter-spacing:-.045em}
+main>h1{font-size:clamp(2rem,5vw,3rem);line-height:1.1}
+main>small,.welcome6 article>small:first-child{font-size:.7rem;font-weight:700;letter-spacing:.17em;color:#456354}
+.hero6{margin:18px 0;padding:20px 24px;border-left:4px solid #9bad8c;background:#e9eee5;border-radius:0 16px 16px 0}
+.hero6 h2{font-size:2rem}.task .body,.chat-message,.attachment{overflow-wrap:anywhere}
+:focus-visible{outline:3px solid #946026;outline-offset:2px}
+.task small{display:block;margin-top:4px}.card h2:first-child{margin-top:0}
+.filepick{position:relative;cursor:pointer;border-radius:10px;background:#e4e9e0;padding:8px 10px;font-size:.85rem;margin:0}
+.filepick input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.filepick:focus-within{outline:2px solid #946026}
+.attachment{font-size:.78rem}.attachment button{padding:3px 8px}
+body.assistant-open main{width:min(100%,1000px)}
+.chat-compose{padding-bottom:max(6px,env(safe-area-inset-bottom))}
+.chat-compose .row>*{min-width:0}.chat-compose .row button{line-height:1.2}
+@media(max-width:949px){nav button{min-width:0;white-space:normal;line-height:1.15}}
+@media(min-width:950px){.chat-feed .card{max-width:78%}.chat-feed .chat-user{margin-left:auto}.chat-feed .chat-reply{margin-right:auto}body:not(.assistant-open) main{padding-left:32px}}
+
+body.assistant-open main{height:min(100dvh,var(--chat-height,100dvh))}
+.task-dates{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.task-dates:empty{display:none}.task-dates span{font-size:.76rem;padding:3px 8px;border-radius:6px;background:#eff3ec;color:#375443}
+.task-dates time{font-weight:650}.task-dates span+span{background:#f4f0e9;color:#654c35}
+.welcome6{background:radial-gradient(ellipse at 15% 12%,#d4e2d4,transparent 60%),var(--paper)}
+.welcome6 article{border:1px solid #d8dfd4}
+.welcome6 h1{font-size:2.5rem;line-height:1.1}.welcome6 h2{margin-top:1.75rem}
+@media(min-width:950px){body:not(.assistant-open) nav{padding-top:44px}body:not(.assistant-open) nav button{border-radius:10px}}
